@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env }) {
         appendRow(env, SHEET_TAB, [
             new Date().toISOString(), page.label, name, email, links, message, clickId
         ]),
-        sendNotification(env, { name, email, links, message, clickId, page })
+        sendNotification(env, { name, email, links, message, page })
     ]);
     if (!logged) console.error('Sheet log failed for contact from', email);
     if (!sent) console.error('Contact notification email did not send for', email);
@@ -110,7 +110,7 @@ function safeRedirect(value, origin, fallback) {
     return origin + fallback;
 }
 
-async function sendNotification(env, { name, email, links, message, clickId, page }) {
+async function sendNotification(env, { name, email, links, message, page }) {
     if (!env.RESEND_API_KEY) {
         console.error('RESEND_API_KEY not configured — skipping notification');
         return false;
@@ -120,8 +120,7 @@ async function sendNotification(env, { name, email, links, message, clickId, pag
         ['Name', name],
         ['Email', email],
         ['Music links', links || '—'],
-        ['Message', message],
-        ['Google Ads click id', clickId || '—']
+        ['Message', message]
     ];
 
     const html = rows.map(([label, value]) =>
