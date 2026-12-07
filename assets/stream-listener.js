@@ -47,6 +47,8 @@
   var ws = null;
   var decoder = null;
   var ctx = null;
+  var STREAM_CTX_RATE = 48000;
+  var WORKLET_VERSION = "2"; // bump when stream-worklet.js changes, so caches can't serve a stale one
   var node = null;
   var gain = null;
   var hello = null;
@@ -272,6 +274,11 @@
     hello = next;
 
     buildDecoder();
+    // A new epoch can change the stream's rate (the DAW session moved between 44.1 and
+    // 48 kHz); an existing worklet must resample from the new one.
+    if (node) node.port.postMessage({
+      type: "format", srcRate: hello.sampleRate, targetFrames: contextFrames(hello.targetBufferMs),
+    });
     if (ctx) ensureGraph();
     live = true;
     show("screenPlayer");
@@ -517,6 +524,11 @@
     if (el.takeoverHint) el.takeoverHint.hidden = true;
   }
 
+  /** Buffer target in frames at the context's rate, which is what the worklet plays at. */
+  function contextFrames(ms) {
+    return Math.round((ms / 1000) * ctx.sampleRate);
+  }
+
   function resetPipeline() {
     if (node) node.port.postMessage({ type: "reset" });
     firstAudioAt = 0;
@@ -530,7 +542,15 @@
    */
   function createContext() {
     if (ctx) return ctx;
-    ctx = new AudioContext({ latencyHint: "playback" });
+    // Run the graph at 48 kHz whatever the hardware rate is. Without a rate the context
+    // takes the device's (44.1 kHz on many laptops, 16-24 kHz on a Bluetooth headset with
+    // its mic open), and a 48 kHz stream played at that rate comes out slow, low and
+    // smeared. The browser's own resampler converts 48 kHz to the hardware rate.
+    try {
+      ctx = new AudioContext({ latencyHint: "playback", sampleRate: STREAM_CTX_RATE });
+    } catch (_) {
+      ctx = new AudioContext({ latencyHint: "playback" });
+    }
     gain = ctx.createGain();
     gain.gain.value = currentGain();
     gain.connect(ctx.destination);
@@ -539,12 +559,15 @@
 
   function ensureGraph() {
     if (node || !ctx || !hello) return Promise.resolve();
-    var targetFrames = Math.round((hello.targetBufferMs / 1000) * hello.sampleRate);
-    return ctx.audioWorklet.addModule("/assets/stream-worklet.js").then(function () {
+    return ctx.audioWorklet.addModule("/assets/stream-worklet.js?v=" + WORKLET_VERSION).then(function () {
       node = new AudioWorkletNode(ctx, "stream-player", {
         numberOfInputs: 0,
         outputChannelCount: [hello.channels],
-        processorOptions: { targetFrames: targetFrames, channels: hello.channels },
+        processorOptions: {
+          targetFrames: contextFrames(hello.targetBufferMs),
+          channels: hello.channels,
+          srcRate: hello.sampleRate,
+        },
       });
       node.port.onmessage = function (e) {
         if (e.data.type === "meter") {
