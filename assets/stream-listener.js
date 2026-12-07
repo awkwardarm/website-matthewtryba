@@ -750,10 +750,15 @@
 
   // ---------------------------------------------------------------- controls
 
+  // A saved volume this low sounds the same as muted, so a fresh visit treats it as unset.
+  function savedVolume() {
+    var v = parseFloat(localStorage.getItem("trybaStreamVolume"));
+    return isNaN(v) || v < 0.05 ? 0.8 : v;
+  }
+
   function currentGain() {
     if (localStorage.getItem("trybaStreamMuted") === "1") return 0;
-    var v = parseFloat(localStorage.getItem("trybaStreamVolume"));
-    return isNaN(v) ? 0.8 : v;
+    return savedVolume();
   }
 
   function applyMuteVisual(muted) {
@@ -766,9 +771,11 @@
   }
 
   function restoreVolume() {
-    var muted = localStorage.getItem("trybaStreamMuted") === "1";
-    var v = parseFloat(localStorage.getItem("trybaStreamVolume"));
-    if (isNaN(v)) v = 0.8;
+    // Every visit starts unmuted so the client hears sound right away. Mute only lasts
+    // for the current page; it used to persist, so one tap on Mute silenced later visits.
+    localStorage.removeItem("trybaStreamMuted");
+    var muted = false;
+    var v = savedVolume();
     applyMuteVisual(muted);
     if (el.volume) {
       el.volume.value = String(Math.round(v * 100));
