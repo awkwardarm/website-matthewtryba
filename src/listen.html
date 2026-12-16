@@ -8,7 +8,7 @@ ogImage: /images/og/listen-og.png
 noPlayer: true
 ---
 
-<link rel="stylesheet" href="/assets/stream-listener.css">
+<link rel="stylesheet" href="/assets/stream-listener.css?v={{ assetVersion }}">
 
 <div class="stream-wrap">
 
@@ -21,7 +21,7 @@ noPlayer: true
   <div id="screen-unsupported" hidden>
     <div class="stream-card">
       <p class="stream-status" id="unsupported-reason">This browser can't play the stream.</p>
-      <p class="stream-hint">Open this link in Chrome and it'll work.</p>
+      <p class="stream-hint" id="unsupported-hint" hidden></p>
       <div id="chrome-actions"></div>
     </div>
   </div>
@@ -97,4 +97,5 @@ noPlayer: true
 
 </div>
 
-<script src="/assets/stream-listener.js"></script>
+<script src="/assets/stream-env.js?v={{ assetVersion }}"></script>
+<script src="/assets/stream-listener.js?v={{ assetVersion }}"></script>

@@ -206,3 +206,31 @@
 
 /* One quiet line under the status saying what happens next (ended / not started). */
 .stream-status-hint { margin: -1.1rem 0 1.5rem; }
+
+/* "Details for Matthew": small and secondary, under the one primary button on a dead end. */
+.stream-details {
+  margin: 1.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+  line-height: 1.6;
+}
+.stream-details code {
+  font-size: 0.78rem;
+  background: var(--background-color);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  display: inline-block;
+  white-space: nowrap;
+}
+.stream-details-btn {
+  background: none;
+  border: none;
+  padding: 0.25rem 0.1rem;
+  color: var(--secondary-color);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.stream-details-btn:hover { color: var(--accent-color); }
+.stream-check-ok { color: #2ecc71; }

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: stream listener gives each browser the right next step
+- A client already in Chrome was told to "open it in Chrome". `assets/stream-env.js` (new) detects the OS, iOS version, browser and in-app browser (Instagram, Facebook, Messenger, LinkedIn, Gmail, Google app, LINE, WhatsApp, TikTok, Snapchat, Android WebView) and picks the advice: iPhone/iPad before iOS 26 is told to update iOS or use a computer (no Chrome button, Chrome on iOS can't help); in-app browsers get that app's route to Safari or Chrome; Chrome/Edge that can't decode AAC get "update Chrome", the Windows N Media Feature Pack note, or "install Google Chrome, not Chromium"; Chrome older than 94 gets "update Chrome"; Firefox and older Safari still go to Chrome. Pages served over http get a secure-link button.
+- Every unsupported screen shows a small "Details for Matthew" code (e.g. `ios18-crios-no-audiodecoder`) and a Copy details button (UA, platform, failed check, page URL without the room id).
+- New `/listen/check/` (noindex): the same local checks with no room id and no relay connection, showing "You're all set" or the fix, so Matt can send it before a session.
+- Unit tests: `node tests/stream-env.test.js`. The playback path is unchanged.
+
 ### Added: text-ahead note on the in-studio Creative Date checklist
 - `src/docs/creative-date-checklist-in-studio.html`: a blue "Important: Text Me First" callout above Session Logistics, with the key details in bold, asks clients to text at least a full day ahead with their full name and that it's for the Creative Date, so the number is saved and day-of texts get through filters.
 

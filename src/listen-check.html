@@ -1,0 +1,47 @@
+---
+layout: base.njk
+permalink: /listen/check/
+title: Stream check | Matthew Tryba
+description: Check this device can play Matthew's live stream.
+noindex: true
+ogImage: /images/og/listen-og.png
+noPlayer: true
+---
+
+<link rel="stylesheet" href="/assets/stream-listener.css?v={{ assetVersion }}">
+
+<div class="stream-wrap">
+  <div class="stream-card">
+    <!-- Pre-session check: the same local checks the listener runs, no relay, no room id. -->
+    <p class="stream-status" id="check-title">Checking this browser…</p>
+    <p class="stream-hint" id="check-hint" hidden></p>
+    <div id="check-actions"></div>
+  </div>
+</div>
+
+<script src="/assets/stream-env.js?v={{ assetVersion }}"></script>
+<script>
+  (function () {
+    var els = {
+      title: document.getElementById("check-title"),
+      hint: document.getElementById("check-hint"),
+      actions: document.getElementById("check-actions")
+    };
+    // The link to copy is the stream page they'll get later, not this check page.
+    var copyUrl = location.origin + "/listen/check/";
+    function run() {
+      if (!window.TrybaStreamEnv) {
+        els.title.textContent = "This browser can't run the check";
+        els.hint.textContent = "Open this page in Chrome on a computer, or text Matthew.";
+        els.hint.hidden = false;
+        return;
+      }
+      TrybaStreamEnv.evaluate().then(function (r) {
+        TrybaStreamEnv.render(els, r.diag, r.checks, { copyUrl: copyUrl });
+        if (r.diag.ok) els.title.classList.add("stream-check-ok");
+      });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+    else run();
+  })();
+</script>

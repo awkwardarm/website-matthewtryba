@@ -83,7 +83,7 @@
     ["screen-loading","screen-unsupported","screen-full","screen-player","play-button","play-label","takeover-hint",
      "status-line","status-hint","volume","mute","help-link","help-panel","live-dot","error-note",
      "meters","meter-l","meter-r","robot-head",
-     "unsupported-reason","chrome-actions"].forEach(function (id) {
+     "unsupported-reason","unsupported-hint","chrome-actions"].forEach(function (id) {
       el[id.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); })] =
         document.getElementById(id);
     });
@@ -91,7 +91,7 @@
     var params = new URLSearchParams(location.search);
     var room = params.get("s");
     if (!room || !/^[0-9a-f]{32}$/.test(room)) {
-      return showUnsupported("That link doesn't look complete. Ask Matthew to send it again.", false);
+      return showUnsupported("That link doesn't look complete. Ask Matthew to send it again.");
     }
 
     checkSupport().then(function (ok) {
@@ -105,47 +105,40 @@
 
   // ---------------------------------------------------------------- capability
 
+  /**
+   * Local capability checks, then advice specific to this browser (assets/stream-env.js).
+   * The same checks drive /listen/check/. Nothing here touches the network.
+   */
   function checkSupport() {
-    if (typeof AudioDecoder === "undefined" || typeof AudioContext === "undefined") {
-      showUnsupported("This browser can't play the stream.", true);
-      return Promise.resolve(false);
-    }
-    return AudioDecoder.isConfigSupported({ codec: CODEC, sampleRate: 48000, numberOfChannels: 2 })
-      .then(function (r) {
-        if (!r.supported) { showUnsupported("This browser can't play the stream.", true); return false; }
-        return true;
-      })
-      .catch(function () { showUnsupported("This browser can't play the stream.", true); return false; });
+    var Env = window.TrybaStreamEnv;
+    if (!Env) return legacyCheckSupport(); // stream-env.js failed to load
+    return Env.evaluate().then(function (r) {
+      if (r.diag.ok) return true;
+      show("screenUnsupported");
+      Env.render({ title: el.unsupportedReason, hint: el.unsupportedHint, actions: el.chromeActions },
+                 r.diag, r.checks);
+      return false;
+    }, function () { return legacyCheckSupport(); });
   }
 
-  function showUnsupported(reason, offerChrome) {
+  function legacyCheckSupport() {
+    var fail = function () {
+      showUnsupported("This browser can't play the stream.",
+                      "Copy the link and open it in another browser, or on a computer in Chrome.");
+      return false;
+    };
+    if (typeof AudioDecoder === "undefined" || typeof AudioContext === "undefined") {
+      return Promise.resolve(fail());
+    }
+    return AudioDecoder.isConfigSupported({ codec: CODEC, sampleRate: 48000, numberOfChannels: 2 })
+      .then(function (r) { return r.supported ? true : fail(); }, fail);
+  }
+
+  function showUnsupported(reason, hint) {
     show("screenUnsupported");
     if (el.unsupportedReason) el.unsupportedReason.textContent = reason;
-    if (!offerChrome || !el.chromeActions) return;
-
-    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (isIOS) {
-      var a = document.createElement("a");
-      a.className = "stream-btn";
-      a.href = "googlechromes://" + location.host + location.pathname + location.search;
-      a.textContent = "Open in Chrome";
-      el.chromeActions.appendChild(a);
-      var p = document.createElement("p");
-      p.className = "stream-hint";
-      p.textContent = "No Chrome? Updating your iPhone to iOS 26 also fixes this.";
-      el.chromeActions.appendChild(p);
-    } else {
-      var b = document.createElement("button");
-      b.className = "stream-btn";
-      b.textContent = "Copy link";
-      b.addEventListener("click", function () {
-        navigator.clipboard.writeText(location.href).then(function () {
-          b.textContent = "Copied — now paste it into Chrome";
-        });
-      });
-      el.chromeActions.appendChild(b);
-    }
+    if (el.unsupportedHint) { el.unsupportedHint.textContent = hint || ""; el.unsupportedHint.hidden = !hint; }
+    if (el.chromeActions) el.chromeActions.innerHTML = "";
   }
 
   // ---------------------------------------------------------------- transport
@@ -195,8 +188,8 @@
     stopRobot();
     show("screenUnsupported");
     if (el.unsupportedReason) el.unsupportedReason.textContent = reason;
-    var hintEl = document.querySelector("#screen-unsupported .stream-hint");
-    if (hintEl) hintEl.textContent = hint;
+    var hintEl = el.unsupportedHint;
+    if (hintEl) { hintEl.textContent = hint; hintEl.hidden = !hint; }
     var actions = el.chromeActions;
     if (!actions) return;
     actions.innerHTML = "";
